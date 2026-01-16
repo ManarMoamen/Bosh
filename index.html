@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Evolution Elite Tracker</title>
+    
+    <script>
+        const SUPABASE_URL = 'https://mdiqefszcrurgdawfqqn.supabase.co'; 
+        const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1kaXFlZnN6Y3J1cmdkYXdmcXFuIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Njg1NjMxNzgsImV4cCI6MjA4NDEzOTE3OH0.pCY9n3zJJXGus-9ZNQnuY4LLydbE_6vNszj-y6zjUz0';
+    </script>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        :root { --bg: #050505; --card: #111; --purple: #a855f7; --text: #fff; --dim: #666; --green: #4ade80; --red: #fb7185; }
+        body { background: var(--bg); color: var(--text); font-family: 'Segoe UI', sans-serif; margin: 0; padding-bottom: 50px; }
+        .container { max-width: 900px; margin: auto; padding: 20px; }
+        
+        /* Tabs */
+        .tabs { display: flex; justify-content: center; gap: 20px; margin-bottom: 30px; position: sticky; top: 0; background: var(--bg); padding: 15px; z-index: 100; border-bottom: 1px solid #222; }
+        .tab-btn { background: none; border: none; color: var(--dim); font-size: 16px; font-weight: bold; cursor: pointer; padding: 10px 20px; }
+        .tab-btn.active { color: var(--purple); border-bottom: 3px solid var(--purple); }
+        .hidden { display: none; }
+
+        .card { background: var(--card); border-radius: 20px; padding: 25px; margin-bottom: 20px; border: 1px solid #222; }
+        h3 { color: var(--purple); font-size: 14px; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 15px; }
+        
+        .nav-btn { background: #1a1a1a; border: 1px solid #333; color: var(--dim); padding: 8px 15px; border-radius: 8px; cursor: pointer; white-space: nowrap; font-weight: bold; margin: 2px; font-size: 12px; }
+        .nav-btn.active { background: var(--purple); color: white; border-color: var(--purple); }
+        
+        .muscle-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 10px; margin-bottom: 15px; }
+        .chip { background: #1a1a1a; border: 1px solid #333; padding: 12px; border-radius: 12px; display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 13px; transition: 0.3s; }
+        .chip:hover { border-color: var(--purple); }
+        input[type="checkbox"] { accent-color: var(--purple); width: 16px; height: 16px; }
+
+        input[type="number"], input[type="text"] { background: #1a1a1a; border: 1px solid #333; color: white; padding: 15px; width: 100%; border-radius: 12px; margin-bottom: 10px; box-sizing: border-box; }
+        .save-btn { background: var(--purple); color: white; border: none; padding: 18px; width: 100%; border-radius: 15px; font-weight: bold; cursor: pointer; font-size: 16px; letter-spacing: 1px; }
+        
+        /* Dashboard Stats */
+        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 12px; }
+        .stat-box { background: #1a1a1a; padding: 15px; border-radius: 15px; text-align: center; border: 1px solid #222; }
+        .stat-val { font-size: 22px; font-weight: bold; display: block; color: var(--purple); }
+        .stat-label { font-size: 9px; color: var(--dim); text-transform: uppercase; }
+    </style>
+</head>
+<body>
+
+<div class="tabs">
+    <button class="tab-btn active" id="logTab" onclick="showTab('logger')">LOG DATA</button>
+    <button class="tab-btn" id="dashTab" onclick="showTab('dashboard')">DASHBOARD</button>
+</div>
+
+<div class="container">
+    <div id="logger">
+        <div class="card">
+            <h3>Timeline Selection</h3>
+            <div id="pNav" style="overflow-x:auto; display:flex; gap:5px; padding-bottom:10px;"></div>
+            <div id="dNav" style="overflow-x:auto; display:flex; gap:5px;"></div>
+        </div>
+
+        <div class="card">
+            <h3>Workout & Muscles</h3>
+            <div class="muscle-grid">
+                <label class="chip"><input type="checkbox" name="m" value="Back"> Back</label>
+                <label class="chip"><input type="checkbox" name="m" value="Chest"> Chest</label>
+                <label class="chip"><input type="checkbox" name="m" value="Legs"> Legs</label>
+                <label class="chip"><input type="checkbox" name="m" value="Shoulders"> Shoulders</label>
+                <label class="chip"><input type="checkbox" name="m" value="Arms"> Arms</label>
+            </div>
+            <input type="text" id="ex" placeholder="Exercise Details (Weights, Reps, etc.)">
+        </div>
+
+        <div class="card">
+            <h3>Daily Habits Checklist</h3>
+            <div class="muscle-grid">
+                <label class="chip"><input type="checkbox" id="checkCreatine"> Creatine</label>
+                <label class="chip"><input type="checkbox" id="checkVitamins"> Vitamins</label>
+                <label class="chip"><input type="checkbox" id="checkSleep"> 7.5h Sleep</label>
+                <label class="chip"><input type="checkbox" id="checkLowCarb"> Low Carb</label>
+            </div>
+        </div>
+
+        <div class="card">
+            <h3>Metrics & Fuel</h3>
+            <div style="display:grid; grid-template-columns: 1fr 1fr; gap:15px;">
+                <input type="number" id="wAM" placeholder="Weight Morning" step="0.1">
+                <input type="number" id="prot" placeholder="Protein (g)">
+            </div>
+            <input type="number" id="wat" placeholder="Water (L)" step="0.5">
+            <button class="save-btn" onclick="save()">SYNC TO CLOUD ☁️</button>
+            <div id="status" style="text-align:center; margin-top:10px; color:var(--purple); font-size:12px; font-weight:bold;">Ready</div>
+        </div>
+    </div>
+
+    <div id="dashboard" class="hidden">
+        <div class="stats-grid" id="mainStats">
+            <div class="stat-box"><span class="stat-val" id="stat-weight">0</span><span class="stat-label">Loss (kg)</span></div>
+            <div class="stat-box"><span class="stat-val" id="stat-protein">0%</span><span class="stat-label">Protein Hit</span></div>
+            <div class="stat-box"><span class="stat-val" id="stat-habit">0%</span><span class="stat-label">Habit Consistency</span></div>
+            <div class="stat-box"><span class="stat-val" id="stat-days">0/80</span><span class="stat-label">Progress</span></div>
+        </div>
+
+        <div class="card" style="margin-top:20px;">
+            <h3>Muscle Hits (Current Phase - Goal: 2)</h3>
+            <div id="muscleTally" style="display:grid; grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); gap:10px;"></div>
+        </div>
+
+        <div class="card">
+            <h3>Evolution Progress Map</h3>
+            <div id="dayMap" style="display:grid; grid-template-columns:repeat(8, 1fr); gap:5px; margin-top:10px;"></div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+    let currP = 1, currD = 1;
+
+    async function save() {
+        document.getElementById('status').innerText = "Syncing with Cloud...";
+        const muscles = Array.from(document.querySelectorAll('input[name="m"]:checked')).map(c => c.value);
+        
+        const { error } = await supabaseClient.from('fitness_logs').upsert({
+            day_key: `p${currP}d${currD}`,
+            w_am: document.getElementById('wAM').value || null,
+            muscles: muscles,
+            exercise: document.getElementById('ex').value,
+            protein: document.getElementById('prot').value || 0,
+            water: document.getElementById('wat').value || 0,
+            creatine: document.getElementById('checkCreatine').checked,
+            vitamins: document.getElementById('checkVitamins').checked,
+            sleep: document.getElementById('checkSleep').checked,
+            lowcarb: document.getElementById('checkLowCarb').checked
+        }, { onConflict: 'day_key' });
+
+        document.getElementById('status').innerText = error ? "Error: " + error.message : "Updated Cloud! ✅";
+    }
+
+    async function load() {
+        const { data } = await supabaseClient.from('fitness_logs').select('*').eq('day_key', `p${currP}d${currD}`).single();
+        if (data) {
+            document.getElementById('wAM').value = data.w_am || '';
+            document.getElementById('ex').value = data.exercise || '';
+            document.getElementById('prot').value = data.protein || '';
+            document.getElementById('wat').value = data.water || '';
+            document.getElementById('checkCreatine').checked = data.creatine || false;
+            document.getElementById('checkVitamins').checked = data.vitamins || false;
+            document.getElementById('checkSleep').checked = data.sleep || false;
+            document.getElementById('checkLowCarb').checked = data.lowcarb || false;
+            document.querySelectorAll('input[name="m"]').forEach(c => c.checked = (data.muscles || []).includes(c.value));
+        } else {
+            resetUI();
+        }
+    }
+
+    function resetUI() {
+        document.querySelectorAll('input[type="number"], input[type="text"]').forEach(i => i.value = '');
+        document.querySelectorAll('input[type="checkbox"]').forEach(c => c.checked = false);
+    }
+
+    async function renderDashboard() {
+        const { data } = await supabaseClient.from('fitness_logs').select('*');
+        if (!data) return;
+
+        // Days Progress
+        document.getElementById('stat-days').innerText = `${data.length}/80`;
+
+        // Weight Logic
+        let weights = data.map(v => parseFloat(v.w_am)).filter(v => v > 0);
+        document.getElementById('stat-weight').innerText = weights.length > 1 ? (weights[0] - weights[weights.length-1]).toFixed(1) : '0';
+
+        // Protein Logic
+        let protHit = data.filter(v => parseInt(v.protein) >= 170).length;
+        document.getElementById('stat-protein').innerText = data.length > 0 ? Math.round((protHit/data.length)*100) + '%' : '0%';
+
+        // Habits Consistency Logic
+        let habitScore = data.reduce((acc, curr) => {
+            return acc + (curr.creatine ? 1 : 0) + (curr.vitamins ? 1 : 0) + (curr.sleep ? 1 : 0) + (curr.lowcarb ? 1 : 0);
+        }, 0);
+        let totalPossibleHabits = data.length * 4;
+        document.getElementById('stat-habit').innerText = totalPossibleHabits > 0 ? Math.round((habitScore/totalPossibleHabits)*100) + '%' : '0%';
+
+        // Muscle Tally Logic
+        let tally = {};
+        data.filter(v => v.day_key.startsWith(`p${currP}`)).forEach(v => {
+            (v.muscles || []).forEach(m => tally[m] = (tally[m] || 0) + 1);
+        });
+        const mTally = document.getElementById('muscleTally');
+        mTally.innerHTML = '';
+        ['Back','Chest','Legs','Shoulders','Arms'].forEach(m => {
+            let count = tally[m] || 0;
+            let color = count >= 2 ? 'var(--green)' : 'var(--red)';
+            mTally.innerHTML += `<div class="stat-box" style="padding:10px; border-color:${color}44">
+                <span style="font-size:11px;">${m}</span><br><b style="color:${color}">${count}/2</b>
+            </div>`;
+        });
+
+        // Day Map Logic
+        const map = document.getElementById('dayMap');
+        map.innerHTML = '';
+        let keys = data.map(v => v.day_key);
+        for(let i=1; i<=80; i++) {
+            let pIdx = Math.ceil(i/8), dIdx = i%8 || 8;
+            let active = keys.includes(`p${pIdx}d${dIdx}`) ? 'filled' : '';
+            map.innerHTML += `<div style="aspect-ratio:1; background:${active ? 'var(--purple)':'#222'}; border-radius:4px; font-size:8px; display:flex; align-items:center; justify-content:center; color:${active?'#fff':'#444'}">${i}</div>`;
+        }
+    }
+
+    function showTab(t) {
+        document.getElementById('logger').classList.toggle('hidden', t !== 'logger');
+        document.getElementById('dashboard').classList.toggle('hidden', t !== 'dashboard');
+        document.getElementById('logTab').classList.toggle('active', t === 'logger');
+        document.getElementById('dashTab').classList.toggle('active', t === 'dashboard');
+        if (t === 'dashboard') renderDashboard();
+    }
+
+    function init() {
+        const pNav = document.getElementById('pNav');
+        const dNav = document.getElementById('dNav');
+        for(let i=1; i<=10; i++) pNav.innerHTML += `<button class="nav-btn" id="pb${i}" onclick="setP(${i})">Phase ${i}</button>`;
+        for(let i=1; i<=8; i++) dNav.innerHTML += `<button class="nav-btn" id="db${i}" onclick="setD(${i})">Day ${i}</button>`;
+        setP(1); setD(1);
+    }
+    function setP(v) { currP = v; updateUI('pb', 10, v); load(); }
+    function setD(v) { currD = v; updateUI('db', 8, v); load(); }
+    function updateUI(pre, count, active) {
+        for(let i=1; i<=count; i++) {
+            let el = document.getElementById(pre+i);
+            if(el) el.className = (i===active ? 'nav-btn active' : 'nav-btn');
+        }
+    }
+    window.onload = init;
+</script>
+</body>
+</html>
